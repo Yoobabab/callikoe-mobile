@@ -1,0 +1,21 @@
+# Ouvre la dernière version iPhone aux testeurs internes (chiffrement répondu + distribution automatique du groupe interne).
+# Lancé à la main ou par « Envoyer sur TestFlight ». Clé App Store Connect : secrets, jamais dans le dépôt.
+name: TestFlight interne
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ouvrir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Ouvrir aux testeurs internes
+        env:
+          ASC_API_KEY: ${{ secrets.ASC_API_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          printf '%s\n' "$ASC_API_KEY" > "$RUNNER_TEMP/asc.p8"
+          ASC_P8="$RUNNER_TEMP/asc.p8" node outils/testflight-interne.mjs
