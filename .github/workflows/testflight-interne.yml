@@ -4,6 +4,10 @@ name: TestFlight interne
 
 on:
   workflow_dispatch:
+    inputs:
+      build:
+        description: "Numéro de version à attendre (vide = la dernière reçue)"
+        required: false
 
 jobs:
   ouvrir:
@@ -18,4 +22,4 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           printf '%s\n' "$ASC_API_KEY" > "$RUNNER_TEMP/asc.p8"
-          ASC_P8="$RUNNER_TEMP/asc.p8" node outils/testflight-interne.mjs
+          WANT_BUILD="${{ inputs.build }}" ASC_P8="$RUNNER_TEMP/asc.p8" node outils/testflight-interne.mjs

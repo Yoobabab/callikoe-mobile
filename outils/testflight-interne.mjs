@@ -38,6 +38,11 @@ for (let i = 0; ; i++) {
   if (!build) throw new Error('Aucune version sur App Store Connect');
   const st = build.attributes.processingState;
   console.log(`Version ${build.attributes.version} : ${st}`);
+  const want = process.env.WANT_BUILD;
+  if (want && build.attributes.version !== want) {
+    if (i >= MAX_WAIT * 2) throw new Error(`Version ${want} pas encore reçue par Apple`);
+    await sleep(30_000); continue;
+  }
   if (st === 'VALID') break;
   if (st === 'FAILED' || st === 'INVALID') throw new Error(`Apple a refusé la version (${st})`);
   if (i >= MAX_WAIT * 2) throw new Error('Apple traite encore la version : relancer plus tard');
