@@ -1,12 +1,19 @@
 import * as Linking from 'expo-linking';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   accountId,
+  flushPending,
+  forgetDevice,
   loadAccounts,
+  loadPast,
   logoutDevice,
+  pauseDevice,
+  savePast,
+  upsertPast,
+  type PastAccount,
   removeAccountById,
   resolveActiveId,
   saveAccounts,
@@ -22,6 +29,7 @@ import Scan from './src/screens/Scan';
 import Welcome from './src/screens/Welcome';
 import { loadCachedBrand, refreshBrand } from './src/lib/brand';
 import { initNativeCalls, setNativeAccounts } from './src/lib/nativeCalls';
+import { appApi } from './src/lib/pbxApi';
 import { colors } from './src/theme';
 
 /**
@@ -44,6 +52,11 @@ export default function App() {
   const [reloadToken, setReloadToken] = useState(0);
   const stateRef = useRef(state);
   stateRef.current = state;
+  // Comptes déjà utilisés sur ce téléphone (quittés) : réactivables sans QR code
+  const [past, setPast] = useState<PastAccount[]>([]);
+  const pastRef = useRef(past);
+  pastRef.current = past;
+  const keepPast = useCallback((next: PastAccount[]) => { pastRef.current = next; setPast(next); savePast(next).catch(() => {}); }, []);
 
   const hasAccounts = state.accounts.length > 0;
   const active: Account | null = state.accounts.find((a) => accountId(a) === state.activeId) ?? null;
@@ -74,9 +87,13 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [loaded, initialUrl] = await Promise.all([loadAccounts(), Linking.getInitialURL().catch(() => null)]);
+      const [loaded, initialUrl, oldOnes] = await Promise.all([loadAccounts(), Linking.getInitialURL().catch(() => null), loadPast()]);
       if (cancelled) return;
       setState(loaded);
+      pastRef.current = oldOnes;
+      setPast(oldOnes);
+      // Déconnexions qui n'étaient pas arrivées au PBX (réseau coupé) : on les redit
+      flushPending((id) => loaded.accounts.some((a) => accountId(a) === id)).catch(() => {});
       stateRef.current = loaded;
       const from: Origin = loaded.accounts.length ? 'main' : 'welcome';
       if (!handleLink(initialUrl, from)) setRoute(loaded.accounts.length ? { name: 'main' } : { name: 'welcome' });
@@ -105,10 +122,11 @@ export default function App() {
       const old = stateRef.current.accounts.find((a) => accountId(a) === accountId(acc));
       if (old && old.device_token !== acc.device_token) logoutDevice(old).catch(() => {});
       await persist({ accounts: upsertAccount(stateRef.current.accounts, acc), activeId: accountId(acc) });
+      if (pastRef.current.some((a) => accountId(a) === accountId(acc))) keepPast(pastRef.current.filter((a) => accountId(a) !== accountId(acc)));
       setReloadToken((t) => t + 1);
       setRoute({ name: 'main' });
     },
-    [persist],
+    [persist, keepPast],
   );
 
   const onSelect = useCallback(
@@ -124,10 +142,11 @@ export default function App() {
     [persist],
   );
 
-  const onDelete = useCallback(
+  /** Quitter un compte : il ne sonne plus ici, il reste dans « Déjà utilisés » */
+  const onLeave = useCallback(
     async (id: string) => {
       const acc = stateRef.current.accounts.find((a) => accountId(a) === id);
-      if (acc) await logoutDevice(acc);
+      if (!acc) return;
       const accounts = removeAccountById(stateRef.current.accounts, id);
       let next: AccountsState = { accounts, activeId: stateRef.current.activeId };
       try {
@@ -138,8 +157,49 @@ export default function App() {
         stateRef.current = next;
       }
       if (!next.accounts.length) setRoute({ name: 'welcome' });
+      const { linked } = await pauseDevice(acc);
+      keepPast(upsertPast(pastRef.current, { ...acc, linked, left_at: new Date().toISOString() }));
     },
-    [persist],
+    [persist, keepPast],
+  );
+
+  /** Réactiver un compte déjà utilisé (sans QR code si le PBX garde le lien avec ce téléphone) */
+  const onActivate = useCallback(
+    async (id: string) => {
+      const p = pastRef.current.find((a) => accountId(a) === id);
+      if (!p) return;
+      const toScan = () => setRoute({ name: 'scan', from: stateRef.current.accounts.length ? 'accounts' : 'welcome' });
+      if (!p.linked) { toScan(); return; }
+      try {
+        await appApi(p, '/app/call?call=x');
+      } catch (e) {
+        if ((e as { status?: number }).status === 401) {
+          keepPast(pastRef.current.map((a) => (accountId(a) === id ? { ...a, linked: false } : a)));
+          Alert.alert(`Poste ${p.extension}`, 'Retiré de ce téléphone. Scanne son QR code.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Scanner', onPress: toScan }]);
+          return;
+        }
+        // hors ligne : on réactive quand même, la connexion se fera dès que possible
+      }
+      const { linked: _l, left_at: _t, ...acc } = p;
+      keepPast(pastRef.current.filter((a) => accountId(a) !== id));
+      await persist({ accounts: upsertAccount(stateRef.current.accounts, acc), activeId: id });
+      setReloadToken((t) => t + 1);
+      setRoute({ name: 'main' });
+    },
+    [persist, keepPast],
+  );
+
+  /** Oublier un compte déjà utilisé (appui long) : le lien avec le PBX est retiré */
+  const onForget = useCallback(
+    (id: string) => {
+      const p = pastRef.current.find((a) => accountId(a) === id);
+      if (!p) return;
+      Alert.alert(`Oublier le poste ${p.extension} ?`, undefined, [
+        { text: 'Annuler', style: 'cancel' },
+        { text: 'Oublier', style: 'destructive', onPress: () => { keepPast(pastRef.current.filter((a) => accountId(a) !== id)); forgetDevice(p).catch(() => {}); } },
+      ]);
+    },
+    [keepPast],
   );
 
   let overlay: ReactNode = null;
@@ -152,7 +212,7 @@ export default function App() {
       );
       break;
     case 'welcome':
-      overlay = <Welcome error={route.error} onScan={() => setRoute({ name: 'scan', from: 'welcome' })} />;
+      overlay = <Welcome error={route.error} past={past} onActivate={onActivate} onForget={onForget} onScan={() => setRoute({ name: 'scan', from: 'welcome' })} />;
       break;
     case 'scan': {
       const from = route.from;
@@ -183,13 +243,16 @@ export default function App() {
           activeId={state.activeId}
           onBack={() => setRoute({ name: 'main' })}
           onAdd={() => setRoute({ name: 'scan', from: 'accounts' })}
+          past={past}
           onSelect={onSelect}
-          onDelete={onDelete}
+          onLeave={onLeave}
+          onActivate={onActivate}
+          onForget={onForget}
         />
       );
       break;
     case 'main':
-      if (!hasAccounts) overlay = <Welcome onScan={() => setRoute({ name: 'scan', from: 'welcome' })} />;
+      if (!hasAccounts) overlay = <Welcome past={past} onActivate={onActivate} onForget={onForget} onScan={() => setRoute({ name: 'scan', from: 'welcome' })} />;
       break;
   }
 

@@ -10,7 +10,7 @@
  */
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { AppState, Platform } from 'react-native';
-import { accountId, type Account } from './account';
+import { accountId, flushPending, loadPast, pauseDevice, type Account } from './account';
 import { appApi, type SipAccount } from './pbxApi';
 import type { SipLine as SipLineT } from './sipEngine';
 
@@ -164,7 +164,13 @@ async function onSessionAdded(session: import('expo-callkit-telecom').CallSessio
   if (session.origin !== 'incoming' || !ev) return;
   const meta = (ev.metadata || {}) as { host?: string; ext?: string; key?: string };
   const acc = meta.key ? accounts.find((a) => accountId(a) === meta.key) : keyOfHost(String(meta.host || ''), String(meta.ext || ''));
-  if (!acc) { log('compte inconnu pour cet appel', meta); Calls?.reportCallEnded(session.id, 'failed').catch(() => {}); return; }
+  if (!acc) {
+    // Compte déconnecté ou supprimé de ce téléphone : on coupe tout de suite et on redit au PBX de ne plus nous réveiller
+    log('compte inconnu pour cet appel', meta);
+    Calls?.reportCallEnded(session.id, 'failed').catch(() => {});
+    forgetStaleWake(meta).catch(() => {});
+    return;
+  }
   const c: CallState = { id: session.id, key: accountId(acc), direction: 'in', serverCallId: ev.serverCallId, number: ev.caller.id, name: ev.caller.displayName || ev.caller.id,
     view: newView(session.id, ev.caller.displayName || ev.caller.id, ev.caller.id, 'in', 'ringing'), recorded: new Set() };
   calls.set(session.id, c); setView(c);
@@ -181,6 +187,12 @@ async function onSessionAdded(session: import('expo-callkit-telecom').CallSessio
     if (c.session || c.ended) { if (c.poll) clearInterval(c.poll); return; }
     try { const r = await appApi<{ state: string }>(acc, `/app/call?call=${encodeURIComponent(c.serverCallId)}`); if (r.state === 'ended') endFromRemote(c, 'remoteEnded'); } catch { /* réseau : on réessaie */ }
   }, 2000);
+}
+
+async function forgetStaleWake(meta: { host?: string; ext?: string; key?: string }) {
+  const past = (await loadPast()).find((a) => (meta.key ? accountId(a) === meta.key : (a.host === meta.host || a.fqdn === meta.host) && a.extension === meta.ext));
+  if (past) await pauseDevice(past);
+  await flushPending((id) => accounts.some((a) => accountId(a) === id));
 }
 
 // ---------------------------------------------------------------- Appel sortant
@@ -360,6 +372,7 @@ async function presence(state: 'active' | 'background') {
   if (acc) { try { await appApi(acc, '/app/presence', { state }); } catch { /* hors ligne */ } }
 }
 async function onForeground() {
+  flushPending((id) => accounts.some((a) => accountId(a) === id)).catch(() => {});
   const acc = accounts.find((a) => accountId(a) === activeKey);
   if (!acc) return;
   try { await (await lineFor(acc)).whenRegistered(8000); } catch (e) { log('connexion', e); }
