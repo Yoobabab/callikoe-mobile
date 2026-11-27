@@ -238,6 +238,12 @@ export function hangup() {
   if (c.extra) { try { focused(c)?.terminate(); } catch { /* déjà fini */ } return; }
   Calls.endCall(c.id).catch(() => {});
 }
+/** Décrocher depuis l'écran de l'appli (comme le bouton vert du système : passe par CallKit / Telecom) */
+export function answer() {
+  const c = cur();
+  if (!c || !Calls || c.view.status !== 'ringing') return;
+  Calls.answerCall(c.id).catch((e: unknown) => log('décrocher', e));
+}
 /** Mettre en attente / reprendre la ligne avec qui on parle */
 export function toggleHold() {
   const c = cur();

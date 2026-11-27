@@ -4,7 +4,7 @@ import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pre
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '../components/ui';
 import {
-  callTeam, cancelSecondCall, hangup, sendDtmf, startConference, startSecondCall, toggleRecord, subscribeCall, swapLines, toggleHold, toggleMute, toggleSpeaker,
+  answer, callTeam, cancelSecondCall, hangup, sendDtmf, startConference, startSecondCall, toggleRecord, subscribeCall, swapLines, toggleHold, toggleMute, toggleSpeaker,
   transferBlind, transferToConsulted, type CallView, type TeamMate,
 } from '../lib/nativeCalls';
 import { colors, radius, spacing } from '../theme';
@@ -171,6 +171,15 @@ export default function CallOverlay() {
               </Pressable>
             ))}
           </View>
+        ) : big.status === 'ringing' && call.direction === 'in' ? (
+          <View style={styles.ringRow}>
+            <Pressable onPress={hangup} style={({ pressed }) => [styles.ringBtn, styles.hangColor, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel="Refuser">
+              <Ionicons name="call" size={34} color="#fff" style={{ transform: [{ rotate: '135deg' }] }} />
+            </Pressable>
+            <Pressable onPress={answer} style={({ pressed }) => [styles.ringBtn, styles.answerColor, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel="Décrocher">
+              <Ionicons name="call" size={34} color="#fff" />
+            </Pressable>
+          </View>
         ) : consult ? (
           <View style={styles.consult}>
             <Pressable onPress={transferToConsulted} disabled={x?.status !== 'connected'}
@@ -200,9 +209,11 @@ export default function CallOverlay() {
 
         <View style={styles.bottom}>
           {pad ? <Pressable onPress={() => setPad(false)} style={styles.link}><Text style={styles.linkText}>Masquer le clavier</Text></Pressable> : null}
-          <Pressable onPress={hangup} style={({ pressed }) => [styles.hang, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel="Raccrocher">
-            <Ionicons name="call" size={32} color="#fff" style={{ transform: [{ rotate: '135deg' }] }} />
-          </Pressable>
+          {big.status === 'ringing' && call.direction === 'in' ? null : (
+            <Pressable onPress={hangup} style={({ pressed }) => [styles.hang, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel="Raccrocher">
+              <Ionicons name="call" size={32} color="#fff" style={{ transform: [{ rotate: '135deg' }] }} />
+            </Pressable>
+          )}
         </View>
       </SafeAreaView>
       {sheet ? <PickSheet mode={sheet} onClose={() => setSheet(null)} /> : null}
@@ -241,6 +252,10 @@ const styles = StyleSheet.create({
   bottom: { alignItems: 'center', gap: spacing.md, marginBottom: spacing.lg },
   link: { padding: spacing.sm },
   linkText: { color: colors.textMuted },
+  ringRow: { flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: spacing.lg },
+  ringBtn: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center' },
+  hangColor: { backgroundColor: '#e5383b' },
+  answerColor: { backgroundColor: '#2fbf71' },
   hang: { width: 76, height: 76, borderRadius: 38, backgroundColor: '#e5383b', alignItems: 'center', justifyContent: 'center' },
   // Feuille de choix
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.45)' },
