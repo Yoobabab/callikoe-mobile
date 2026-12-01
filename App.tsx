@@ -1,5 +1,7 @@
 import * as Linking from 'expo-linking';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
+import { InterTight_300Light, InterTight_400Regular } from '@expo-google-fonts/inter-tight';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -47,6 +49,8 @@ type Route =
   | { name: 'accounts' };
 
 export default function App() {
+  // Typo Callikoe (si elle ne charge pas, l'appli s'affiche quand même avec la police du téléphone)
+  useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, InterTight_300Light, InterTight_400Regular });
   const [route, setRoute] = useState<Route>({ name: 'loading' });
   const [state, setState] = useState<AccountsState>({ accounts: [], activeId: null });
   const [reloadToken, setReloadToken] = useState(0);

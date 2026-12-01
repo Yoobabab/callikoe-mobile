@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "main": "index.ts",
   "dependencies": {
+    "@expo-google-fonts/inter": "^0.4.2",
+    "@expo-google-fonts/inter-tight": "^0.4.2",
     "@expo/vector-icons": "^15.1.1",
     "@livekit/react-native-webrtc": "150.1.0",
     "expo": "~57.0.27",

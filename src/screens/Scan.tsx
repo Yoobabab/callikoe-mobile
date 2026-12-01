@@ -5,7 +5,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, textStyles } from '../components/ui';
 import { isProvisionUrl, MSG_NOT_CALLIKOE_QR, provisionUrlFromDeepLink } from '../lib/provision';
-import { colors, radius, spacing } from '../theme';
+import { colors, radius, spacing, fonts } from '../theme';
 import { useBrand } from '../lib/brand';
 
 type Props = { onScanned: (provisionUrl: string) => void; onCancel: () => void };
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   overlayTitle: {
     color: colors.text,
     fontSize: 18,
-    fontWeight: 'bold',
+    fontFamily: fonts.semibold,
     marginTop: spacing.lg,
     textShadowColor: '#000',
     textShadowRadius: 6,

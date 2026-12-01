@@ -2,7 +2,7 @@ import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '../components/ui';
 import { initials, type Account } from '../lib/account';
-import { APP_VERSION, colors, radius, spacing } from '../theme';
+import { APP_VERSION, colors, radius, spacing, fonts } from '../theme';
 import { useBrand } from '../lib/brand';
 
 type Props = {
@@ -85,9 +85,9 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.surfaceBorder,
   },
   headerText: { flex: 1 },
-  name: { color: colors.text, fontSize: 18, fontWeight: 'bold' },
+  name: { color: colors.text, fontSize: 18, fontFamily: fonts.semibold },
   sub: { color: colors.textMuted, fontSize: 14, marginTop: 1 },
-  close: { color: colors.gradient[0], fontSize: 16, fontWeight: 'bold', alignSelf: 'flex-start' },
+  close: { color: colors.text, fontSize: 16, fontFamily: fonts.semibold, alignSelf: 'flex-start' },
   item: {
     flexDirection: 'row',
     alignItems: 'center',

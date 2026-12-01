@@ -3,7 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { textStyles } from '../components/ui';
 import { accountId, type Account, type PastAccount } from '../lib/account';
-import { colors, radius, spacing } from '../theme';
+import { colors, radius, spacing, fonts } from '../theme';
 import { useBrand } from '../lib/brand';
 
 type Props = {
@@ -120,12 +120,12 @@ const styles = StyleSheet.create({
   side: { width: 80 },
   sideRight: { alignItems: 'flex-end' },
   back: { color: colors.text, fontSize: 34, lineHeight: 38 },
-  title: { flex: 1, textAlign: 'center', color: colors.text, fontSize: 17, fontWeight: 'bold' },
-  add: { color: colors.gradient[0], fontSize: 16, fontWeight: 'bold' },
+  title: { flex: 1, textAlign: 'center', color: colors.text, fontSize: 17, fontFamily: fonts.semibold },
+  add: { color: colors.text, fontSize: 16, fontFamily: fonts.semibold },
   list: { paddingVertical: spacing.sm },
   sec: { color: colors.textMuted, fontSize: 12, letterSpacing: 0.5, textTransform: 'uppercase', paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: 4 },
   sbtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
-  sbtnText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  sbtnText: { color: '#fff', fontSize: 13, fontFamily: fonts.semibold },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.surfaceBorder, marginLeft: 56 },
   empty: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', paddingRight: spacing.md },
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
   check: {
     width: 24,
     height: 24,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     borderWidth: 2,
     borderColor: colors.surfaceBorder,
     alignItems: 'center',
@@ -141,10 +141,10 @@ const styles = StyleSheet.create({
     marginRight: spacing.md,
   },
   checkActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  checkMark: { color: colors.text, fontSize: 14, fontWeight: 'bold' },
+  checkMark: { color: colors.text, fontSize: 14, fontFamily: fonts.semibold },
   rowText: { flex: 1 },
-  name: { color: colors.text, fontSize: 16, fontWeight: 'bold' },
+  name: { color: colors.text, fontSize: 16, fontFamily: fonts.semibold },
   id: { color: colors.textMuted, fontSize: 14, marginTop: 2 },
   delete: { paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
-  deleteText: { color: colors.danger, fontSize: 14, fontWeight: '600' },
+  deleteText: { color: colors.danger, fontSize: 14, fontFamily: fonts.medium },
 });

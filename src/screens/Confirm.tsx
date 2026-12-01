@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, GradientDot, InfoRow, textStyles } from '../components/ui';
 import type { Account } from '../lib/account';
 import { fetchProvisioning } from '../lib/provision';
-import { colors, spacing } from '../theme';
+import { colors, spacing, fonts } from '../theme';
 
 type Props = {
   provisionUrl: string;
@@ -97,6 +97,6 @@ const styles = StyleSheet.create({
   body: { flex: 1, justifyContent: 'center' },
   center: { alignItems: 'center' },
   loadingText: { marginTop: spacing.md },
-  cardTitle: { color: colors.text, fontSize: 18, fontWeight: 'bold', marginBottom: spacing.sm },
+  cardTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.semibold, marginBottom: spacing.sm },
   actions: { gap: spacing.md, paddingBottom: spacing.lg },
 });

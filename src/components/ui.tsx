@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useBrand } from '../lib/brand';
-import { colors, radius, spacing } from '../theme';
+import { colors, fonts, radius, spacing } from '../theme';
 
 export function GradientDot({ size = 96 }: { size?: number }) {
   const brand = useBrand();
@@ -16,17 +16,12 @@ export function GradientDot({ size = 96 }: { size?: number }) {
   );
 }
 
+/** Avatar neutre (verre), initiales en typo fine */
 export function Avatar({ label, size = 48 }: { label: string; size?: number }) {
-  const brand = useBrand();
   return (
-    <LinearGradient
-      colors={brand.gradient}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}
-    >
-      <Text style={{ color: colors.text, fontWeight: 'bold', fontSize: size * 0.38 }}>{label}</Text>
-    </LinearGradient>
+    <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.surfaceBorder }}>
+      <Text style={{ color: colors.text, fontFamily: fonts.title, fontSize: size * 0.36 }}>{label}</Text>
+    </View>
   );
 }
 
@@ -82,17 +77,17 @@ export function InfoRow({ label, value }: { label: string; value: string }) {
 }
 
 export const textStyles = StyleSheet.create({
-  title: { color: colors.text, fontSize: 34, fontWeight: 'bold', textAlign: 'center' },
-  h2: { color: colors.text, fontSize: 22, fontWeight: 'bold' },
-  body: { color: colors.text, fontSize: 16, lineHeight: 22 },
-  muted: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
-  error: { color: colors.danger, fontSize: 15, lineHeight: 21, textAlign: 'center' },
+  title: { color: colors.text, fontSize: 40, lineHeight: 42, fontFamily: fonts.title, letterSpacing: -1.6, textAlign: 'center' },
+  h2: { color: colors.text, fontSize: 26, lineHeight: 30, fontFamily: fonts.title, letterSpacing: -0.8 },
+  body: { color: colors.text, fontSize: 16, lineHeight: 22, fontFamily: fonts.regular },
+  muted: { color: colors.textMuted, fontSize: 14, lineHeight: 20, fontFamily: fonts.regular },
+  error: { color: colors.danger, fontSize: 15, lineHeight: 21, textAlign: 'center', fontFamily: fonts.regular },
 });
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 52,
-    borderRadius: radius.pill,
+    minHeight: 50,
+    borderRadius: radius.md,
     paddingHorizontal: spacing.lg,
     alignItems: 'center',
     justifyContent: 'center',
@@ -102,7 +97,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.surfaceBorder,
   },
-  buttonText: { color: colors.text, fontSize: 16, fontWeight: 'bold' },
+  buttonText: { color: '#fff', fontSize: 16, fontFamily: fonts.medium },
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.surfaceBorder,
@@ -116,6 +111,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     gap: spacing.md,
   },
-  rowLabel: { color: colors.textMuted, fontSize: 15 },
-  rowValue: { color: colors.text, fontSize: 15, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
+  rowLabel: { color: colors.textMuted, fontSize: 15, fontFamily: fonts.regular },
+  rowValue: { color: colors.text, fontSize: 15, fontFamily: fonts.medium, flexShrink: 1, textAlign: 'right' },
 });
